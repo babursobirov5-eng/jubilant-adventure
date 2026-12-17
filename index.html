@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>Mini App</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{
+  --bg:#F8F7FC; --surface:#FFFFFF; --accent:#6D28D9; --accent-2:#7C3AED; --lilac:#A78BFA;
+  --white:#FFFFFF; --ink:#1E1136; --muted:rgba(30,17,54,.64); --line:rgba(109,40,217,.14);
+  --ease:cubic-bezier(.22,1,.36,1);
+  --serif:"Iowan Old Style","Palatino Linotype",Georgia,"Times New Roman",serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg)}
+body{font-family:var(--sans);color:var(--ink);background:var(--bg);line-height:1.5;
+  -webkit-font-smoothing:antialiased;min-height:100vh}
+.wrap{max-width:520px;margin:0 auto;
+  padding:calc(20px + env(safe-area-inset-top)) 18px calc(32px + env(safe-area-inset-bottom))}
+.enter{opacity:0;transform:translateY(10px);animation:enter .7s var(--ease) forwards}
+@keyframes enter{to{opacity:1;transform:none}}
+
+header{display:flex;align-items:center;justify-content:space-between;
+  padding-bottom:18px;border-bottom:1px solid var(--line)}
+.brand{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--accent)}
+.lang{position:relative;display:grid;grid-template-columns:repeat(3,1fr);
+  padding:3px;border:1px solid var(--line);background:var(--surface);border-radius:999px}
+.lang i{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/3);
+  background:var(--accent);border-radius:999px;transition:transform .5s var(--ease)}
+.lang button{position:relative;min-width:44px;padding:7px 8px;border:0;background:none;
+  color:var(--muted);font:600 11px var(--sans);letter-spacing:.1em;border-radius:999px;
+  cursor:pointer;transition:color .4s var(--ease)}
+.lang button.on{color:var(--white)}
+
+.hero{padding:28px 0 22px}
+.hero h1{font:400 31px/1.15 var(--serif);letter-spacing:-.01em;color:var(--ink)}
+.hero p{margin-top:9px;font-size:14px;color:var(--muted)}
+
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tab{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;
+  gap:12px;min-height:92px;min-width:0;padding:12px 10px;text-align:left;cursor:pointer;
+  background:var(--surface);border:1px solid var(--line);border-radius:16px;color:var(--muted);
+  font:500 12px/1.3 var(--sans);overflow-wrap:anywhere;
+  transition:transform .35s var(--ease),background-color .45s var(--ease),border-color .45s var(--ease),color .45s var(--ease)}
+.tab .ico{font-size:19px;line-height:1}
+.tab.on{background:var(--accent);border-color:var(--accent);color:var(--white)}
+.tab:active,.btn:active,.lang button:active{transform:scale(.985)}
+button:focus-visible{outline:2px solid var(--lilac);outline-offset:2px}
+
+.stage{position:relative;margin-top:14px;transition:height .5s var(--ease)}
+.panel{display:none;padding:22px 18px 18px;background:var(--surface);
+  border:1px solid var(--line);border-radius:20px}
+.panel.on{display:block;animation:panel .55s var(--ease) both}
+@keyframes panel{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.num{font-size:10px;letter-spacing:.22em;color:var(--accent)}
+.panel h2{margin-top:6px;font:400 23px/1.25 var(--serif);color:var(--ink)}
+.desc{margin-top:8px;font-size:13px;color:var(--muted)}
+.field{display:block;margin-top:20px}
+.field span{display:block;margin-bottom:8px;font-size:10px;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--accent)}
+input,textarea,select{display:block;width:100%;padding:13px 14px;color:var(--ink);
+  background-color:var(--bg);border:1px solid var(--line);border-radius:12px;outline:none;
+  font:400 16px/1.4 var(--sans);-webkit-appearance:none;appearance:none;
+  transition:border-color .4s var(--ease),background-color .4s var(--ease),box-shadow .4s var(--ease)}
+textarea{min-height:132px;resize:vertical}
+select{padding-right:38px;cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%237C3AED' stroke-width='1.5'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 15px center}
+option{background:var(--surface);color:var(--ink)}
+input::placeholder,textarea::placeholder{color:rgba(30,17,54,.35)}
+input:focus,textarea:focus,select:focus{border-color:var(--accent-2);
+  box-shadow:0 0 0 3px rgba(124,58,237,.10)}
+.field.err input,.field.err textarea{border-color:var(--accent);background-color:rgba(109,40,217,.04)}
+.hint{display:grid;grid-template-rows:0fr;opacity:0;
+  transition:grid-template-rows .45s var(--ease),opacity .45s var(--ease)}
+.hint div{overflow:hidden;font-size:12px;color:var(--accent)}
+.hint div::before{content:"";display:block;height:8px}
+.hint.show{grid-template-rows:1fr;opacity:1}
+
+.btn{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;
+  width:100%;min-height:50px;margin-top:20px;padding:12px;cursor:pointer;color:var(--white);
+  background:var(--accent);border:1px solid var(--accent-2);border-radius:13px;
+  font:600 14px var(--sans);
+  transition:transform .35s var(--ease),background-color .5s var(--ease),border-color .5s var(--ease),color .5s var(--ease)}
+.btn:active{background:var(--accent-2);border-color:var(--lilac)}
+.btn[data-state=sending]{background:var(--surface);color:var(--accent);border-color:var(--lilac);cursor:default}
+.btn[data-state=sent]{background:#F1ECFD;border-color:var(--lilac);color:var(--accent);cursor:default}
+.btn .txt{transition:opacity .28s var(--ease)}
+.btn.swap .txt{opacity:0}
+
+.i18n{transition:opacity .22s var(--ease)}
+body.switching .i18n{opacity:0}
+
+footer{margin-top:22px;text-align:center;font-size:11px;color:var(--muted)}
+
+.toast{position:fixed;z-index:10;left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));
+  max-width:492px;margin:0 auto;padding:16px;background:var(--surface);color:var(--ink);
+  border:1px solid var(--lilac);border-radius:16px;opacity:0;visibility:hidden;
+  transform:translateY(10px);
+  transition:opacity .45s var(--ease),transform .45s var(--ease),visibility .45s}
+.toast.show{opacity:1;visibility:visible;transform:none}
+.toast-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.toast b{font-size:12px}
+.toast button{width:32px;height:32px;border:0;border-radius:50%;background:rgba(109,40,217,.08);
+  color:var(--accent);font-size:20px;cursor:pointer}
+.toast pre{margin-top:8px;max-height:35vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;
+  font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+
+@media (hover:hover){
+  .tab:not(.on):hover{border-color:var(--lilac);color:var(--ink)}
+  .btn:not([data-state]):hover{background:var(--accent-2)}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important;
+    transition-duration:.01ms!important;transition-delay:0ms!important}
+  .enter{opacity:1;transform:none;animation:none}
+  .tab:active,.btn:active,.lang button:active{transform:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="enter">
+    <div class="brand">Mini App</div>
+    <div class="lang" id="lang" role="group" aria-label="Language">
+      <i></i>
+      <button type="button" data-lang="ru">RU</button>
+      <button type="button" data-lang="uz">UZ</button>
+      <button type="button" data-lang="en">EN</button>
+    </div>
+  </header>
+
+  <div class="hero enter" style="animation-delay:.07s">
+    <h1 class="i18n" data-t="title"></h1>
+    <p class="i18n" data-t="subtitle"></p>
+  </div>
+
+  <nav class="tabs enter" id="tabs" role="tablist" style="animation-delay:.14s"></nav>
+
+  <div class="enter" style="animation-delay:.21s">
+    <div class="stage" id="stage"></div>
+  </div>
+
+  <footer class="enter i18n" style="animation-delay:.28s" data-t="footer"></footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite">
+  <div class="toast-head"><b data-t="outside"></b><button type="button" id="toastClose" aria-label="Close">×</button></div>
+  <pre id="toastJson"></pre>
+</div>
+
+<script>
+(() => {
+"use strict";
+
+const SECTIONS = [
+  {id:"video",      icon:"🎬", key:"url",   type:"url"},
+  {id:"music",      icon:"🎵", key:"query", type:"text"},
+  {id:"study",      icon:"🧠", key:"text",  type:"textarea"},
+  {id:"translate",  icon:"🌐", key:"text",  type:"textarea", select:true},
+  {id:"voice_mode", icon:"🎙", key:null},
+  {id:"idea",       icon:"💡", key:"text",  type:"textarea"}
+];
+const TARGETS = ["ru","en","zh-CN","uz","es","de","fr","tr","ar"];
+
+const I18N = {
+ru:{
+  title:"Чем помочь?", subtitle:"Выберите раздел, результат придёт в чат с ботом.",
+  footer:"Данные передаются напрямую вашему боту",
+  send:"Отправить", sending:"Отправляем…", sent:"Отправлено",
+  empty:"Пожалуйста, заполните это поле", tooLong:"Текст слишком длинный, сократите его",
+  failed:"Не удалось отправить. Откройте приложение кнопкой на клавиатуре бота",
+  outside:"Открыто вне Telegram. Данные для бота:", targetLabel:"Язык перевода",
+  langs:["Русский","Английский","Китайский","Узбекский","Испанский","Немецкий","Французский","Турецкий","Арабский"],
+  video:{tab:"Скачать видео",title:"Скачать видео",desc:"Вставьте ссылку на видео, бот скачает его и пришлёт в чат.",label:"Ссылка",ph:"https://…"},
+  music:{tab:"Трек / MP3",title:"Трек / MP3",desc:"Напишите название трека или исполнителя. Видео или аудио для извлечения MP3 можно также отправить прямо в чат бота.",label:"Название или запрос",ph:"Исполнитель — трек"},
+  study:{tab:"ИИ по предметам",title:"ИИ по любому предмету",desc:"Математика, химия, физика, история, биология и другие. Фото задания можно отправить в режиме ИИ прямо в боте.",label:"Вопрос или задание",ph:"Например: решите x² − 5x + 6 = 0"},
+  translate:{tab:"Переводчик",title:"Переводчик",desc:"Выберите язык перевода и введите текст.",label:"Текст",ph:"Текст для перевода"},
+  voice_mode:{tab:"Голос → текст",title:"Голос → текст + перевод",desc:"Перейдите в чат бота и запишите голосовое сообщение: бот расшифрует и переведёт его.",button:"Включить голосовой режим"},
+  idea:{tab:"Идея автору",title:"Идея автору",desc:"Предложите, что добавить или улучшить. Идея отправится автору @Whvisuals.",label:"Ваша идея",ph:"Мне бы хотелось…"}
+},
+uz:{
+  title:"Qanday yordam beray?", subtitle:"Bo‘limni tanlang, natija bot chatiga keladi.",
+  footer:"Ma’lumotlar to‘g‘ridan-to‘g‘ri botingizga yuboriladi",
+  send:"Yuborish", sending:"Yuborilmoqda…", sent:"Yuborildi",
+  empty:"Iltimos, bu maydonni to‘ldiring", tooLong:"Matn juda uzun, uni qisqartiring",
+  failed:"Yuborib bo‘lmadi. Ilovani bot klaviaturasidagi tugma orqali oching",
+  outside:"Telegramdan tashqarida ochilgan. Bot uchun ma’lumotlar:", targetLabel:"Tarjima tili",
+  langs:["Rus tili","Ingliz tili","Xitoy tili","O‘zbek tili","Ispan tili","Nemis tili","Fransuz tili","Turk tili","Arab tili"],
+  video:{tab:"Video yuklash",title:"Video yuklab olish",desc:"Video havolasini qo‘ying, bot uni yuklab chatga yuboradi.",label:"Havola",ph:"https://…"},
+  music:{tab:"Trek / MP3",title:"Trek / MP3",desc:"Trek yoki ijrochi nomini yozing. MP3 ajratish uchun video yoki audioni to‘g‘ridan-to‘g‘ri bot chatiga ham yuborishingiz mumkin.",label:"Nomi yoki so‘rov",ph:"Ijrochi — trek"},
+  study:{tab:"Fanlar bo‘yicha AI",title:"Istalgan fan bo‘yicha AI",desc:"Matematika, kimyo, fizika, tarix, biologiya va boshqalar. Topshiriq rasmini botning o‘zida AI rejimida ham yuborish mumkin.",label:"Savol yoki topshiriq",ph:"Masalan: x² − 5x + 6 = 0 ni yeching"},
+  translate:{tab:"Tarjimon",title:"Tarjimon",desc:"Tarjima tilini tanlang va matnni kiriting.",label:"Matn",ph:"Tarjima uchun matn"},
+  voice_mode:{tab:"Ovoz → matn",title:"Ovoz → matn + tarjima",desc:"Bot chatiga o‘ting va ovozli xabar yozing: bot uni matnga aylantirib, tarjima qiladi.",button:"Ovozli rejimni yoqish"},
+  idea:{tab:"Muallifga g‘oya",title:"Muallifga g‘oya",desc:"Nimani qo‘shish yoki yaxshilashni taklif qiling. G‘oya muallif @Whvisuals ga yuboriladi.",label:"G‘oyangiz",ph:"Men xohlardimki…"}
+},
+en:{
+  title:"How can we help?", subtitle:"Pick a section, the result will arrive in the bot chat.",
+  footer:"Data is sent directly to your bot",
+  send:"Send", sending:"Sending…", sent:"Sent",
+  empty:"Please fill in this field", tooLong:"This text is too long, please shorten it",
+  failed:"Couldn’t send. Open the app from the bot’s keyboard button",
+  outside:"Opened outside Telegram. Data for the bot:", targetLabel:"Translate to",
+  langs:["Russian","English","Chinese","Uzbek","Spanish","German","French","Turkish","Arabic"],
+  video:{tab:"Download video",title:"Download video",desc:"Paste a video link and the bot will download it and send it to the chat.",label:"Link",ph:"https://…"},
+  music:{tab:"Track / MP3",title:"Track / MP3",desc:"Type a track or artist name. You can also send a video or audio straight to the bot chat to extract the MP3.",label:"Title or query",ph:"Artist — track"},
+  study:{tab:"AI tutor",title:"AI for any subject",desc:"Math, chemistry, physics, history, biology and more. You can also send a photo of the task in AI mode right in the bot.",label:"Question or task",ph:"E.g. solve x² − 5x + 6 = 0"},
+  translate:{tab:"Translator",title:"Translator",desc:"Choose the target language and enter your text.",label:"Text",ph:"Text to translate"},
+  voice_mode:{tab:"Voice → text",title:"Voice → text + translation",desc:"Switch to the bot chat and record a voice message: the bot will transcribe and translate it.",button:"Start voice mode"},
+  idea:{tab:"Idea for author",title:"Idea for the author",desc:"Suggest what to add or improve. Your idea goes to the author, @Whvisuals.",label:"Your idea",ph:"I’d love to see…"}
+}};
+
+const tg = window.Telegram?.WebApp;
+// Скрипт Telegram создаёт WebApp и в обычном браузере, там platform === "unknown"
+const inTelegram = !!tg && !!tg.platform && tg.platform !== "unknown";
+const safe = fn => { try { return fn(); } catch (e) { return null; } };
+if (tg) {
+  safe(() => tg.ready());
+  safe(() => tg.expand());
+  safe(() => tg.setHeaderColor("#F8F7FC"));
+  safe(() => tg.setBackgroundColor("#F8F7FC"));
+  safe(() => tg.setBottomBarColor?.("#F8F7FC"));
+}
+const haptic = (kind, v) => inTelegram && safe(() => tg.HapticFeedback?.[kind]?.(v));
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+
+let lang = safe(() => localStorage.getItem("ui_lang"));
+if (!I18N[lang]) {
+  const code = tg?.initDataUnsafe?.user?.language_code || navigator.language || "ru";
+  lang = code.startsWith("uz") ? "uz" : code.startsWith("en") ? "en" : "ru";
+}
+
+const $ = s => document.querySelector(s);
+const tabs = $("#tabs"), stage = $("#stage"), toast = $("#toast");
+
+tabs.innerHTML = SECTIONS.map((s, i) => `
+  <button type="button" class="tab${i ? "" : " on"}" role="tab" aria-selected="${!i}" data-id="${s.id}">
+    <span class="ico">${s.icon}</span><span class="i18n" data-t="${s.id}.tab"></span>
+  </button>`).join("");
+
+stage.innerHTML = SECTIONS.map((s, i) => `
+  <form class="panel${i ? "" : " on"}" data-id="${s.id}" role="tabpanel" novalidate>
+    <div class="num">0${i + 1} / 06</div>
+    <h2 class="i18n" data-t="${s.id}.title"></h2>
+    <p class="desc i18n" data-t="${s.id}.desc"></p>
+    ${s.select ? `<label class="field"><span class="i18n" data-t="targetLabel"></span>
+      <select name="target_lang">${TARGETS.map((c, n) =>
+        `<option value="${c}" data-t="langs.${n}"></option>`).join("")}</select></label>` : ""}
+    ${s.key ? `<label class="field"><span class="i18n" data-t="${s.id}.label"></span>
+      ${s.type === "textarea"
+        ? `<textarea name="value" data-ph="${s.id}.ph"></textarea>`
+        : `<input name="value" type="${s.type}" autocomplete="off" data-ph="${s.id}.ph"${s.type === "url" ? ' inputmode="url" autocapitalize="off" spellcheck="false"' : ""}>`}
+    </label>
+    <div class="hint" aria-live="polite"><div></div></div>` : `<div class="hint" aria-live="polite"><div></div></div>`}
+    <button class="btn" type="submit"><span class="txt"></span></button>
+  </form>`).join("");
+
+const t = path => path.split(".").reduce((o, k) => o?.[k], I18N[lang]) ?? "";
+let busy = false;
+
+function btnLabel(form, state) {
+  if (state) return t(state);
+  return form.dataset.id === "voice_mode" ? t("voice_mode.button") : t("send");
+}
+function render() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-t]").forEach(el => el.textContent = t(el.dataset.t));
+  document.querySelectorAll("[data-ph]").forEach(el => el.placeholder = t(el.dataset.ph));
+  document.querySelectorAll(".panel").forEach(f => {
+    const b = f.querySelector(".btn");
+    b.querySelector(".txt").textContent = btnLabel(f, b.dataset.state);
+    const h = f.querySelector(".hint");
+    if (h.dataset.msg) h.firstElementChild.textContent = t(h.dataset.msg);
+  });
+  const idx = ["ru","uz","en"].indexOf(lang);
+  $("#lang i").style.transform = `translateX(${idx * 100}%)`;
+  document.querySelectorAll("#lang button").forEach(b => {
+    b.classList.toggle("on", b.dataset.lang === lang);
+    b.setAttribute("aria-pressed", b.dataset.lang === lang);
+  });
+}
+
+let langTimer;
+$("#lang").addEventListener("click", e => {
+  const b = e.target.closest("[data-lang]");
+  if (!b || b.dataset.lang === lang) return;
+  lang = b.dataset.lang;
+  safe(() => localStorage.setItem("ui_lang", lang));
+  haptic("selectionChanged");
+  $("#lang i").style.transform = `translateX(${["ru","uz","en"].indexOf(lang) * 100}%)`;
+  document.body.classList.add("switching");
+  clearTimeout(langTimer);
+  langTimer = setTimeout(() => {
+    render();
+    document.body.classList.remove("switching");
+  }, reduced.matches ? 0 : 220);
+});
+
+tabs.addEventListener("click", e => {
+  const b = e.target.closest(".tab");
+  if (!b || b.classList.contains("on") || busy) return;
+  haptic("selectionChanged");
+  const from = stage.offsetHeight;
+  stage.style.height = "";
+  tabs.querySelectorAll(".tab").forEach(x => {
+    x.classList.toggle("on", x === b);
+    x.setAttribute("aria-selected", x === b);
+  });
+  stage.querySelectorAll(".panel").forEach(p => p.classList.toggle("on", p.dataset.id === b.dataset.id));
+  toast.classList.remove("show");
+  if (reduced.matches) return;
+  const to = stage.offsetHeight;
+  stage.style.height = from + "px";
+  stage.offsetHeight;
+  stage.style.height = to + "px";
+  clearTimeout(stage._t);
+  stage._t = setTimeout(() => stage.style.height = "", 520);
+});
+
+function hint(form, key) {
+  const h = form.querySelector(".hint");
+  h.dataset.msg = key || "";
+  if (key) h.firstElementChild.textContent = t(key);
+  h.classList.toggle("show", !!key);
+  form.querySelector("[name=value]")?.closest(".field").classList.toggle("err", !!key);
+}
+stage.addEventListener("input", e => {
+  if (e.target.name === "value") hint(e.target.form, null);
+});
+
+const wait = ms => new Promise(r => setTimeout(r, ms));
+async function setState(form, state) {
+  const b = form.querySelector(".btn");
+  b.classList.add("swap");
+  await wait(180);
+  if (state) b.dataset.state = state; else delete b.dataset.state;
+  b.querySelector(".txt").textContent = btnLabel(form, state);
+  b.classList.remove("swap");
+}
+
+stage.addEventListener("submit", async e => {
+  e.preventDefault();
+  if (busy) return;
+  const form = e.target;
+  const s = SECTIONS.find(x => x.id === form.dataset.id);
+  const payload = {action: s.id};
+  if (s.key) {
+    const input = form.querySelector("[name=value]");
+    const value = input.value.trim();
+    if (!value) {
+      hint(form, "empty");
+      haptic("notificationOccurred", "warning");
+      input.focus();
+      return;
+    }
+    payload[s.key] = value;
+  }
+  if (s.select) payload.target_lang = form.querySelector("select").value;
+  payload.ui_lang = lang;
+
+  const json = JSON.stringify(payload);
+  if (new TextEncoder().encode(json).length > 4096) {
+    hint(form, "tooLong");
+    haptic("notificationOccurred", "warning");
+    return;
+  }
+  hint(form, null);
+  busy = true;
+  document.activeElement?.blur();
+  const locked = form.querySelectorAll("input,textarea,select,button");
+  locked.forEach(x => x.disabled = true);
+  try {
+    await setState(form, "sending");
+    await wait(450);
+    if (inTelegram) {
+      await setState(form, "sent");
+      haptic("notificationOccurred", "success");
+      await wait(550);
+      tg.sendData(json);
+      // Обычно sendData закрывает Mini App; если нет — вернём форму в рабочее состояние
+      await wait(2500);
+    } else {
+      await setState(form, "sent");
+      $("#toastJson").textContent = JSON.stringify(payload, null, 2);
+      toast.classList.add("show");
+      await wait(1600);
+    }
+    await setState(form, null);
+  } catch (err) {
+    console.error(err);
+    await setState(form, null);
+    hint(form, "failed");
+  } finally {
+    locked.forEach(x => x.disabled = false);
+    busy = false;
+  }
+});
+
+$("#toastClose").addEventListener("click", () => toast.classList.remove("show"));
+render();
+})();
+</script>
+</body>
+</html>
